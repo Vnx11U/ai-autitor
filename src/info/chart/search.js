@@ -1,70 +1,54 @@
-const puppeteer = require("puppeteer");
-const fs = require("fs");
+import fetch from 'node-fetch';
 
-const address = process.argv[2]
+const address = process.argv[2];
 
-async function fetchGraphQLData(query, variables) {
-    const response = await fetch('https://api-scanner.defiyield.app/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // Include any other headers you need to send
-      },
-      body: JSON.stringify({
-        query,
-        variables
-      })
-    });
-  
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-  
-    const data = await response.json();
-    return data;
+async function fetchGraphQLData(query) {
+  const response = await fetch('https://api-scanner.defiyield.app/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ query }),
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
+}
 
 const search_query = `
-  query($address: String!) {
-    search(query: $address) {              
+  query {
+    search(query: "${address}") {
       type
-        results {
-          id
-          address
-          network
-          name
-          logo
-          category
-          score
-          createdAt
-          liquidity
-          category
-          whitelisted
-        }
+      results {
+        id
+        address
+        network
+        name
+        logo
+        category
+        score
+        createdAt
+        liquidity
+        category
+        whitelisted
+      }
     }
-  }`
-const variables_search = {
-    "address": address
-  };
+  }
+`;
+
 
 (async () => {
+  try {
+    const contract = await fetchGraphQLData(search_query);
+    let returnValue
+    returnValue = {
+      contract: contract.data.search,
+    };
+    console.log(JSON.stringify(returnValue, null, 2));
 
-  const contract = await fetchGraphQLData(search_query, variables_search);
-  const chain_info = await fetch('https://api.de.fi/v1/chains?enabled=true').then(response => {
-        if (!response.ok) {
-            throw new Error('Network response was not ok');
-        }
-        return response.json(); // Parse the response body as JSON
-    }).then(data => {
-        return data; // Here you have your JSON data
-    }).catch(error => {
-      console.error('There has been a problem with your fetch operation:', error);
-    });
-  let returnValue
-  returnValue = {
-    contract: contract.data.search,
-    chaininfo:chain_info
-  };
-  console.log(JSON.stringify(returnValue)); // Convert the object to a JSON string and print it
-  process.exit(0);
+  } catch (error) {
+    console.error('Error fetching contract data:', error);
+  }
 })();

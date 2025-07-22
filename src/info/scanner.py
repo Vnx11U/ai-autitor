@@ -142,4 +142,4 @@ def get_scanner_holders_result(address, chain_id):
     return data["holderAnalysis"]
 
 
-# get_scanner_data("0x2170ed0880ac9a755fd29b2688956bd959f933f8", '56')
+# print(get_scanner_data("0x2170ed0880ac9a755fd29b2688956bd959f933f8", '56', 'T', 'T', 'T','F'))

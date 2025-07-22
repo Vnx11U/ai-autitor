@@ -1,5 +1,4 @@
-const puppeteer = require("puppeteer");
-const fs = require("fs");
+import fetch from 'node-fetch';
 
 const address = process.argv[2]
 const chain_id = Number(process.argv[3])
@@ -17,21 +16,18 @@ async function fetchGraphQLData(query, variables) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // Include any other headers you need to send
       },
       body: JSON.stringify({
         query,
         variables
       })
     });
-  
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
-  
     const data = await response.json();
     return data;
-  }
+}
   
 const project_query = `
   query($address: String!, $network: Int!) {
@@ -632,35 +628,39 @@ const variables = {
   };
 
 (async () => {
-  let returnValue = {}
-  if (project_request === "T"){
-    const project_data = await fetchGraphQLData(project_query, variables);
-    returnValue["project"] = project_data.data.project
-  } else {
-    returnValue["project"] = false
-  }
+  try {
+    let returnValue = {};
+    if (project_request === "T"){
+      const project_data = await fetchGraphQLData(project_query, variables);
+      returnValue["project"] = project_data.data.project
+    } else {
+      returnValue["project"] = false
+    }
 
-  if (liquidity_request === "T"){
-    const liquidityAnalysis_data = await fetchGraphQLData(liquidityAnalysis_query, variables);
-    returnValue["liquidityAnalysis"] = liquidityAnalysis_data.data.liquidityAnalysis
-  } else {
-    returnValue["liquidityAnalysis"] = false
-  }
+    if (liquidity_request === "T"){
+      const liquidityAnalysis_data = await fetchGraphQLData(liquidityAnalysis_query, variables);
+      returnValue["liquidityAnalysis"] = liquidityAnalysis_data.data.liquidityAnalysis
+    } else {
+      returnValue["liquidityAnalysis"] = false
+    }
 
-  if (holder_request === "T"){
-    const holderAnalysis_data = await fetchGraphQLData(holderAnalysis_query, variables);
-    returnValue["holderAnalysis"] = holderAnalysis_data.data.holderAnalysis
-  } else {
-    returnValue["holderAnalysis"] = false
-  }
+    if (holder_request === "T"){
+      const holderAnalysis_data = await fetchGraphQLData(holderAnalysis_query, variables);
+      returnValue["holderAnalysis"] = holderAnalysis_data.data.holderAnalysis
+    } else {
+      returnValue["holderAnalysis"] = false
+    }
 
-  if (score_request === "T"){
-    const score_data = await fetchGraphQLData(score_query, variables);
-    returnValue["score"] = score_data.data.score
-  } else {
-    returnValue["score"] = false
-  }
+    if (score_request === "T"){
+      const score_data = await fetchGraphQLData(score_query, variables);
+      returnValue["score"] = score_data.data.score
+    } else {
+      returnValue["score"] = false
+    }
 
-  console.log(JSON.stringify(returnValue)); // Convert the object to a JSON string and print it
+    console.log(JSON.stringify(returnValue, null, 2));
+  } catch (error) {
+    console.error('Error fetching data:', error);
+  }
   process.exit(0);
 })();

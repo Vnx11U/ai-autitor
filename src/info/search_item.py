@@ -28,12 +28,13 @@ def search_address_result(address):
         pass
     result = []
     for i in data["contract"]["results"]:
-        for y in data["chaininfo"]:
-            if y["metadata"]["absoluteChainId"] == i["network"]:
-                lk = i
-                lk["networkname"] = y["displayName"]
-                result.append(lk)
-                break
+        result.append(i)
+        # for y in data["chaininfo"]:
+        #     if y["metadata"]["absoluteChainId"] == i["network"]:
+        #         lk = i
+        #         lk["networkname"] = y["displayName"]
+        #         result.append(lk)
+        #         break
         
     return result
 

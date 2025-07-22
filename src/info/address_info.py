@@ -6,9 +6,10 @@ node_script_path = 'src\\info\\chart\\address.js'
 
 
 def get_account_info(address):
+    print("pass here")
     # Execute the Node.js script using subprocess
     process = subprocess.run(['node', node_script_path, address], capture_output=True, text=True)
-
+    print(process)
     # Check if the subprocess ran successfully
     if process.returncode == 0:
         # Get the stdout from the Node.js script and parse the JSON

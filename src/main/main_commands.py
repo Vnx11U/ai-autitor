@@ -56,7 +56,7 @@ def escape_special_characters(text):
     return escaped_text
 
 # wallet info response generate function
-async def wallet_final_response(message: Update.message, context: ContextTypes.DEFAULT_TYPE, user_input:str):
+async def wallet_final_response(message, context: ContextTypes.DEFAULT_TYPE, user_input:str):
     # Searching the wallet with the address
     wallet_info = get_account_info(address=user_input)
     if wallet_info:
@@ -77,9 +77,9 @@ async def wallet_final_response(message: Update.message, context: ContextTypes.D
             table = [(wallet_info["contain_crypto"][i]["name"], wallet_info["contain_crypto"][i]["amount"]) for i in wallet_info["contain_crypto"]]
             reply_text = f'This wallet has the following networks:\n<pre>'
             first_col_width = 15 if max(len(key) for key in [i[0] for i  in table]) < 12 else max(len(key) for key in [i[0] for i  in table]) + 3
-            second_col_width = 15 if len(f"$ {"{:,}".format(table[0][1])}") < 12 else len(f"$ {"{:,}".format(table[0][1])}") + 3
+            second_col_width = 15 if len("$ " + "{:,}".format(table[0][1])) < 12 else len("$ " + "{:,}".format(table[0][1])) + 3
             for i in table:
-                formatted_amount = f"$ {"{:,}".format(i[1])}"  # Formatting as float with 2 decimal places
+                formatted_amount = "$ " + "{:,}".format(i[1])  # Formatting as float with 2 decimal places
                 percent = f'{"{:,.2f}".format((i[1]/total)*100)}%'
                 reply_text = reply_text +f"{i[0]:<{first_col_width}}{formatted_amount:<{second_col_width}}{percent}\n"
             reply_text = reply_text +"</pre>"
@@ -96,14 +96,14 @@ async def wallet_final_response(message: Update.message, context: ContextTypes.D
         else:
             # Add to log
             log_function(chat_id=message.chat_id, request_type="wallet", user_input=user_input, result="Failed")
-            await message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to a wallet by our search algorithm.\nMaybe this address is not a wallet. I see this could be a contract address. Please enter as `/audit`.\nP.S. If you know more details, please contact me directly @fieryfox617',parse_mode=ParseMode.MARKDOWN)
+            await message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to a wallet by our search algorithm.\nMaybe this address is not a wallet. I see this could be a contract address. Please enter as `/audit`.\nP.S. If you know more details, please contact me directly @smiling_face_all',parse_mode=ParseMode.MARKDOWN)
             await asyncio.sleep(5)
             await message.delete()
     else:
         # Add to log
         log_function(chat_id=message.chat_id, request_type="wallet", user_input=user_input, result="Failed")
-        await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=user_input, result_code="Wallet: wallet scraping failed")
-        await message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to a wallet by our search algorithm.\nMaybe this address is not a wallet. I see this could be a contract address. Please enter as `/audit`.\nP.S. If you know more details, please contact me directly @fieryfox617',parse_mode=ParseMode.MARKDOWN)
+        # await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=user_input, result_code="Wallet: wallet scraping failed")
+        await message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to a wallet by our search algorithm.\nMaybe this address is not a wallet. I see this could be a contract address. Please enter as `/audit`.\nP.S. If you know more details, please contact me directly @smiling_face_all',parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(5)
         await message.delete()
 
@@ -145,7 +145,7 @@ async def wallet_handle(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     await wallet_final_response(message=sent_message, context=context, user_input=user_input)
 
 # audit final response generate function
-async def auditor_final_response(message: Update.message, context: ContextTypes.DEFAULT_TYPE, address:str, chain_id:int, liquidity:bool):
+async def auditor_final_response(message, context: ContextTypes.DEFAULT_TYPE, address:str, chain_id:int, liquidity:bool):
     # Analysing the contract with address and chainid
     analysis_data = get_scanner_general_result(address=address, chain_id=chain_id, liquidity=liquidity)
     if analysis_data:
@@ -186,17 +186,21 @@ async def auditor_final_response(message: Update.message, context: ContextTypes.
         reply_markup = InlineKeyboardMarkup([keyboard])
         
         await message.delete()
+        text_content = ""
+        if analysis_data["project_name"]:
+            text_content += analysis_data["project_name"] + "\n"
+        text_content += f'AIRM Score {analysis_data["airealm_score"]}/100\n'
+        text_content += '<code>--------------------------------------</code>\n'
+        text_content += insight
+        text_content += warning
+        text_content += f'🔗I detected a {analysis_data["contractname"]} contract address : <code>{address}</code>\n\n'
+        text_content += owner
+        text_content += creator
+        text_content += liquidity_text
+        text_content += supply_text
+        
         await context.bot.send_message(
-            text= f'{(analysis_data["project_name"]+"\n") if analysis_data["project_name"] else ""}'
-            f'AIRM Score {analysis_data["airealm_score"]}/100\n'
-            f'<code>--------------------------------------</code>\n'
-            f'{insight}'
-            f'{warning}'
-            f'🔗I detected a {analysis_data["contractname"]} contract address : <code>{address}</code>\n\n'
-            f'{owner}'
-            f'{creator}'
-            f'{liquidity_text}'
-            f'{supply_text}', 
+            text=text_content,
             chat_id=message.chat_id, 
             reply_markup=reply_markup,
             parse_mode=ParseMode.HTML
@@ -207,7 +211,7 @@ async def auditor_final_response(message: Update.message, context: ContextTypes.
         # Add to log
         log_function(chat_id=message.chat_id, request_type="audit", user_input=address, result="Failed")
         await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=address, result_code="Audit: token audit failed")
-        await message.edit_text(f'❌ This address `{address}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @fieryfox617',parse_mode=ParseMode.MARKDOWN)
+        await message.edit_text(f'❌ This address `{address}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @smiling_face_all',parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(5)
         await message.delete()
 
@@ -265,7 +269,7 @@ async def auditor_handle(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         # Add to log
         log_function(chat_id=message.chat_id, request_type="audit", user_input=user_input, result="Failed")
         await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=user_input, result_code="Audit: token audit failed")
-        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @fieryfox617.',parse_mode=ParseMode.MARKDOWN)
+        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @smiling_face_all.',parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(5)
         await sent_message.delete()
 
@@ -301,7 +305,9 @@ async def issues_callback_handle(update: Update, context: ContextTypes.DEFAULT_T
         else:
             reply_text = f"Advanced view about issues of `{user_input}`\n\n"
             for i, issue in enumerate(analysis_data["issues"]):
-                reply_text += f'*{i + 1}. {issue["scwTitle"].replace("\n","")}* {"❗" if issue["issues"][0]["impact"] == "Critical" else "❕"}\n'
+                title_clean = issue["scwTitle"].replace("\n","")
+                impact_icon = "❗" if issue["issues"][0]["impact"] == "Critical" else "❕"
+                reply_text += f'*{i + 1}. {title_clean}* {impact_icon}\n'
                 reply_text += f'_{issue["scwDescription"]}_\n\n'
                 for y, subissue in enumerate(issue["issues"]):
                     reply_text += f'`Issues: {y + 1}`\n'
@@ -332,7 +338,7 @@ async def issues_callback_handle(update: Update, context: ContextTypes.DEFAULT_T
         log_function(chat_id=message.chat_id, request_type="audit", user_input=user_input, result="Failed")
         # Notify bot administrator
         await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=user_input, result_code="Audit: Advanced analysis about Issues failed")
-        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @fieryfox617.',parse_mode=ParseMode.MARKDOWN)
+        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @smiling_face_all.',parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(5)
         await sent_message.delete()  
 
@@ -366,27 +372,29 @@ async def liquidity_callback_handle(update: Update, context: ContextTypes.DEFAUL
         reply_text += f'🔐 Lock / 🔓 Unlock: {"{:,.2f}".format(analysis_data["totalLockedPercent"])}% / {"{:,.2f}".format(analysis_data["totalUnlockedPercent"])} %\n\n'
 
         reply_text += f'💯 Top LiquidityPools:\n<pre>'
-        reply_text += f"{"Address":<{15}}{"Name":<{10}}{"Source":<{13}}{"LP USD"}\n"
-        reply_text += f"{"-"*15}{"-"*10}{"-"*13}{"-"*10}\n"
+        reply_text += f"{'Address':<{15}}{'Name':<{10}}{'Source':<{13}}{'LP USD'}\n"
+        reply_text += f"{'-'*15}{'-'*10}{'-'*13}{'-'*10}\n"
         for i, pool in enumerate(analysis_data["liquidityPools"]):
             address = f'{pool["address"][0:5]}...{pool["address"][-5::]}'
             name = f'{pool["name"]}'
             source = f'{pool["source"]}'
             # liquidityUsd = f'$ {"{:,.2f}".format(float(pool["liquidityUsd"]))}'
-            reply_text = reply_text +f"{address:<{15}}{name:<{10}}{source:<{13}}{format_number(float(pool["liquidityUsd"]))}\n"
+            liquidity_value = format_number(float(pool["liquidityUsd"]))
+            reply_text = reply_text + f"{address:<{15}}{name:<{10}}{source:<{13}}{liquidity_value}\n"
             # reply_text = reply_text +f"<tr><td>{address}</td><td>{name}</td><td>{source}</td><td>{format_number(float(pool["liquidityUsd"]))}</td></tr>\n"
         reply_text +="</pre>\n"
         reply_text += "🏆 Top LP Token Holders\n<pre>"
 
-        holder_lp_size = len(f"{"{:,.2f}".format(float(analysis_data["lpHolders"][0]["tokensAmount"]))}") + 3
-        reply_text += f"{"Address":<{16}}{"Tokens":<{holder_lp_size}}{"LP USD":<{8}}{"Percent"}\n"
-        reply_text += f"{"-"*16}{"-"*holder_lp_size}{"-"*8}{"-"*10}\n"
+        holder_lp_size = len("{:,.2f}".format(float(analysis_data["lpHolders"][0]["tokensAmount"]))) + 3
+        reply_text += f"{'Address':<{16}}{'Tokens':<{holder_lp_size}}{'LP USD':<{8}}{'Percent'}\n"
+        reply_text += f"{'-'*16}{'-'*holder_lp_size}{'-'*8}{'-'*10}\n"
         for i, holder in enumerate(analysis_data["lpHolders"]):
             address = f'{holder["address"][0:5]}...{holder["address"][-5::]}'
             tokens = f'{"{:,.2f}".format(float(holder["tokensAmount"]))}'
             # liquidityUsd = f'$ {"{:,.2f}".format(holder["liquidityUsd"])}'
             percentage = f'{"{:,.2f}".format(holder["percentage"])}%'
-            reply_text = reply_text +f"{address:<{16}}{tokens:<{holder_lp_size}}{format_number(holder["liquidityUsd"]):<{8}}{percentage}\n"
+            holder_liquidity = format_number(holder["liquidityUsd"])
+            reply_text = reply_text + f"{address:<{16}}{tokens:<{holder_lp_size}}{holder_liquidity:<{8}}{percentage}\n"
         reply_text +="</pre>\n\n"
         
         reply_markup = InlineKeyboardMarkup([keyboard])
@@ -404,7 +412,7 @@ async def liquidity_callback_handle(update: Update, context: ContextTypes.DEFAUL
         log_function(chat_id=message.chat_id, request_type="audit", user_input=user_input, result="Failed")
         # Notify bot admin
         await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=user_input, result_code="Audit: Advanced analysis about Liquidity failed")
-        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @fieryfox617.', parse_mode=ParseMode.MARKDOWN)
+        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @smiling_face_all.', parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(5)
         await sent_message.delete()  
 
@@ -445,8 +453,8 @@ async def holder_callback_handle(update: Update, context: ContextTypes.DEFAULT_T
             reply_text += "\n"
         
         reply_text += f'🏆 Top Holders:\n<pre>'
-        reply_text += f"{"Address":<{18}}{"Balance":<{13}}{"Percent"}\n"
-        reply_text += f"{"-"*15}{"-"*10}{"-"*15}\n"
+        reply_text += f"{'Address':<{18}}{'Balance':<{13}}{'Percent'}\n"
+        reply_text += f"{'-'*15}{'-'*10}{'-'*15}\n"
         for i, holder in enumerate(analysis_data["topHolders"]):
             address = f'{holder["address"][0:5]}...{holder["address"][-5::]}'
             balance = f'{format_number(float(holder["balance"]))}'
@@ -471,7 +479,7 @@ async def holder_callback_handle(update: Update, context: ContextTypes.DEFAULT_T
         log_function(chat_id=message.chat_id, request_type="audit", user_input=user_input, result="Failed")
         # Notify bot admin
         await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=user_input, result_code="Audit: Advanced analysis about Holders failed")
-        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @fieryfox617.',parse_mode=ParseMode.MARKDOWN)
+        await sent_message.edit_text(f'❌ This address `{user_input}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @smiling_face_all.',parse_mode=ParseMode.MARKDOWN)
         await asyncio.sleep(5)
         await sent_message.delete()  
 
@@ -496,26 +504,26 @@ async def auditor_callback_handle(update: Update, context: ContextTypes.DEFAULT_
         await auditor_final_response(message=sent_message, context=context, address=user_input, chain_id=chain_id, liquidity=False)
 
 # /code handling functions
-async def code_handle(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    # Define the response message and buttons
-    message = update.message or update.callback_query.message
+# async def code_handle(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+#     # Define the response message and buttons
+#     message = update.message or update.callback_query.message
 
-    chat_id = message.chat_id
-    user = get_user_by_id(chat_id)
-    if not user:
-        create_user(chat_id)
+#     chat_id = message.chat_id
+#     user = get_user_by_id(chat_id)
+#     if not user:
+#         create_user(chat_id)
     
-    if user.method != "code":
-        update_moethod(user.id, "code")
+#     if user.method != "code":
+#         update_moethod(user.id, "code")
     
-    await message.reply_text(f'Pleaes input your code.', parse_mode=ParseMode.MARKDOWN)
+#     await message.reply_text(f'Pleaes input your code.', parse_mode=ParseMode.MARKDOWN)
 
 # general chat handler function
 async def general_chat_handle(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message or update.callback_query.message
     text = update.message.text or update.callback_query.data
-    if "@AIRMAuditorBOT" in text:
-        text = text.replace("@AIRMAuditorBOT", "").strip()
+    if "@airm_auditor_bot" in text:
+        text = text.replace("@airm_auditor_bot", "").strip()
     
     chat_id = message.chat_id
     user = get_user_by_id(chat_id)
@@ -550,24 +558,24 @@ async def general_chat_handle(update: Update, context: ContextTypes.DEFAULT_TYPE
         else:
             log_function(chat_id=message.chat_id, request_type="audit", user_input=text, result="Failed")
             await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=text, result_code="Audit: token audit failed")
-            await sent_message.edit_text(f'❌ This address `{text}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @fieryfox617.',parse_mode=ParseMode.MARKDOWN)
+            await sent_message.edit_text(f'❌ This address `{text}` you entered is either not available or could not be matched to any contract by our search algorithm.\nMaybe this address is not a contract. I see this could be a wallet address. Please enter as `/wallet`.\nP.S. If you know more details, please contact me directly @smiling_face_all.',parse_mode=ParseMode.MARKDOWN)
             await asyncio.sleep(5)
             await sent_message.delete()
-    elif user.method == "code":
-        sent_message = await message.reply_text(f'Analysing the your code', parse_mode=ParseMode.MARKDOWN)
-        code_audit = code_auditor(usercode=text)
-        if code_audit:
-            await sent_message.delete()
-            for i in code_audit:
-                await context.bot.send_message(
-                    text= i, 
-                    chat_id=message.chat_id,
-                    parse_mode=ParseMode.HTML
-                )
-            log_function(chat_id=message.chat_id, request_type="code", user_input="Code Auditor", result="Successful")
-        else:
-            log_function(chat_id=message.chat_id, request_type="code", user_input="Code Auditor", result="Failed")
-            await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=text, result_code="Error in code Auditor request")
-            await sent_message.edit_text(f'❌ You code is invaild code. If you want to know more details, please contact me directly @fieryfox617.',parse_mode=ParseMode.MARKDOWN)
-            await asyncio.sleep(5)
-            await sent_message.delete()
+    # elif user.method == "code":
+    #     sent_message = await message.reply_text(f'Analysing the your code', parse_mode=ParseMode.MARKDOWN)
+    #     code_audit = code_auditor(usercode=text)
+    #     if code_audit:
+    #         await sent_message.delete()
+    #         for i in code_audit:
+    #             await context.bot.send_message(
+    #                 text= i, 
+    #                 chat_id=message.chat_id,
+    #                 parse_mode=ParseMode.HTML
+    #             )
+    #         log_function(chat_id=message.chat_id, request_type="code", user_input="Code Auditor", result="Successful")
+    #     else:
+    #         log_function(chat_id=message.chat_id, request_type="code", user_input="Code Auditor", result="Failed")
+    #         await admin_notify(context=context, admin_chat_id=admin, user_chat_id=message.chat_id, user_input=text, result_code="Error in code Auditor request")
+    #         await sent_message.edit_text(f'❌ You code is invaild code. If you want to know more details, please contact me directly @smiling_face_all.',parse_mode=ParseMode.MARKDOWN)
+    #         await asyncio.sleep(5)
+    #         await sent_message.delete()

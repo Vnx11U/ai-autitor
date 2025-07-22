@@ -1,5 +1,6 @@
-const puppeteer = require("puppeteer");
-const fs = require("fs");
+import puppeteer from 'puppeteer';
+import fs from 'fs'
+import fetch from 'node-fetch';
 
 const address = process.argv[2]
 
@@ -9,11 +10,31 @@ function sleep(ms) {
 
 
 (async () => {
+  const browser = await puppeteer.launch({
+    headless: false,
+    // You can add args here if needed
+  });
   const browserURL = "http://127.0.0.1:9222";
 
-  const browser = await puppeteer.connect({ browserURL });
+  // const browser = await puppeteer.connect({ browserURL });
   const page = await browser.newPage()
   await page.setViewport({ width:1600, height: 900});
+
+  // --- Listen for the chains API response ---
+  let chain_info = null;
+  page.on('response', async (response) => {
+    try {
+      const url = response.url();
+      if (url.startsWith('https://api.de.fi/v1/chains?enabled=true')) {
+        if (!chain_info) { // Only capture the first occurrence
+          chain_info = await response.json();
+        }
+      }
+    } catch (err) {
+      // Ignore errors here, will handle later
+    }
+  });
+
   await page.goto(
     `https://de.fi/account/${address}/dashboard/portfolio-overview`,
     { waitUntil: 'networkidle0' }
@@ -30,19 +51,14 @@ function sleep(ms) {
     await page.waitForSelector('div.four.wide.computer.sixteen.wide.mobile.sixteen.wide.tablet.column', {timeout: 1000})
     crypto_info = await page.$$eval('div.four.wide.computer.sixteen.wide.mobile.sixteen.wide.tablet.column', (el) => el.map((e) => e.textContent));
     // console.log(crypto_info)
-    let chain_info
-    
-    chain_info = await fetch('https://api.de.fi/v1/chains?enabled=true').then(response => {
-        if (!response.ok) {
-            throw new Error('Network response was not ok');
-        }
-        return response.json(); // Parse the response body as JSON
-    }).then(data => {
-        return data; // Here you have your JSON data
-    }).catch(error => {
-      console.error('There has been a problem with your fetch operation:', error);
-    });
-    // console.log(chain_info)
+
+    // Wait a bit to ensure the API response is captured
+    for (let i = 0; i < 10 && !chain_info; i++) {
+      await sleep(200);
+    }
+    if (!chain_info) {
+      chain_info = { error: 'chains API response not captured' };
+    }
 
     let returnValue = {
         address: address,

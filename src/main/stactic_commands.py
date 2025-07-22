@@ -13,7 +13,7 @@ async def bot_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not get_user_by_id(chat_id):
         create_user(chat_id)
     keyboard = [[
-        InlineKeyboardButton("➕ Add me to your group", url="https://t.me/AIRMAuditorBOT?startgroup=true"),
+        InlineKeyboardButton("➕ Add me to your group", url="https://t.me/airm_auditor_bot?startgroup=true"),
     ]]
     reply_markup = InlineKeyboardMarkup(keyboard)
     await update.message.reply_text(
@@ -53,8 +53,8 @@ async def help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "🔬 aduit command\n"
         "The `/aduit` command is for token auditors. This command will search contract address with user's given address and analyze contract and display detailed information of contract.\n\n"
         
-        "🔭 code\n"
-        "The `/code` command is for code auditors. This command analyzes the user's code and reports the problems and potential risks of the code.\n\n"
+        # "🔭 code\n"
+        # "The `/code` command is for code auditors. This command analyzes the user's code and reports the problems and potential risks of the code.\n\n"
         
         "🍀 P.S. Using bot in group\n"
         "In group, many people chat with each other. So to use bot in group, you need to do the following:\n"

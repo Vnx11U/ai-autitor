@@ -18,7 +18,7 @@ commands = [
     {"command": "start", "description": "Displays help text"},
     {"command": "wallet", "description": "Displays information about an wallet based on the given address."},
     {"command": "audit", "description": "Perform AI analysis on the given contract address."},
-    {"command": "code", "description": "Perform AI analysis on the given contract code."},
+    # {"command": "code", "description": "Perform AI analysis on the given contract code."},
     {"command": "help", "description": "How to use the bot"},
     {"command": "stats", "description": "Displays the bot stats"}
 ]
@@ -47,8 +47,8 @@ def main() -> None:
     audit_handler = CommandHandler('audit', auditor_handle)
     application.add_handler(audit_handler)
 
-    code_handler = CommandHandler('code', code_handle)
-    application.add_handler(code_handler)
+    # code_handler = CommandHandler('code', code_handle)
+    # application.add_handler(code_handler)
 
     general_handler = MessageHandler(filters=filters.TEXT, callback=general_chat_handle)
     application.add_handler(general_handler)
